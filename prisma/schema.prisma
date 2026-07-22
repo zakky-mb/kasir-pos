@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  password      String
+  role          String
+  roleId        String?
+  roleRel       Role?          @relation(fields: [roleId], references: [id])
+  auditLogs     AuditLog[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String
+  logoUrl     String?
+  phone       String
+  email       String
+  website     String?
+  taxNumber   String?
+  address     String
+  city        String
+  province    String
+  postalCode  String
+  country     String
+  currency    String
+  timezone    String
+  language    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Setting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  code        String           @unique
+  name        String
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  @@id([roleId, permissionId])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  action      String
+  entity      String
+  entityId    String?
+  ipAddress   String?
+  browser     String?
+  device      String?
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  message     String
+  type        String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model BackupHistory {
+  id          String   @id @default(uuid())
+  filename    String
+  path        String
+  size        Int
+  createdBy   String
+  createdAt   DateTime @default(now())
+}
+
+model PrinterConfiguration {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  interface   String
+  settings    Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String
+  products  Product[]
+}
+
+model Unit {
+  id        String    @id @default(uuid())
+  name      String
+  symbol    String
+  products  Product[]
+}
+
+model Supplier {
+  id        String    @id @default(uuid())
+  name      String
+  products  Product[]
+}
+
+model Product {
+  id                String              @id @default(uuid())
+  name              String
+  sku               String              @unique
+  price             Float
+  stock             Int
+  categoryId        String
+  category          Category            @relation(fields: [categoryId], references: [id])
+  unitId            String
+  unit              Unit                @relation(fields: [unitId], references: [id])
+  supplierId        String
+  supplier          Supplier            @relation(fields: [supplierId], references: [id])
+  transactionItems  TransactionItem[]
+  inventoryMovements InventoryMovement[]
+}
+
+model Customer {
+  id            String        @id @default(uuid())
+  name          String
+  transactions  Transaction[]
+}
+
+model Outlet {
+  id            String        @id @default(uuid())
+  name          String
+  employees     Employee[]
+  transactions  Transaction[]
+}
+
+model Employee {
+  id            String        @id @default(uuid())
+  name          String
+  pin           String
+  outletId      String
+  outlet        Outlet        @relation(fields: [outletId], references: [id])
+  transactions  Transaction[]
+}
+
+model Transaction {
+  id            String            @id @default(uuid())
+  totalAmount   Float
+  paymentMethod String
+  createdAt     DateTime          @default(now())
+  outletId      String
+  outlet        Outlet            @relation(fields: [outletId], references: [id])
+  employeeId    String
+  employee      Employee          @relation(fields: [employeeId], references: [id])
+  customerId    String
+  customer      Customer          @relation(fields: [customerId], references: [id])
+  items         TransactionItem[]
+  payments      Payment[]
+}
+
+model TransactionItem {
+  id            String      @id @default(uuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int
+  price         Float
+}
+
+model Payment {
+  id            String      @id @default(uuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  method        String
+  amount        Float
+  createdAt     DateTime    @default(now())
+}
+
+// Inventory Models
+model InventoryMovement {
+  id            String   @id @default(uuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  type          String   // IN, OUT, ADJUSTMENT, TRANSFER, SALE
+  quantity      Int
+  prevStock     Int
+  newStock      Int
+  createdAt     DateTime @default(now())
+}
+
+model StockAdjustment {
+  id        String   @id @default(uuid())
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model StockTransfer {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+}
+
+model StockOpname {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+}
+
+model PurchaseReceiving {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+}
